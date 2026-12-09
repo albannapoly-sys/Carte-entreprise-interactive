@@ -45,7 +45,7 @@
   .stat span{font-size:.75rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 
   /* ===== Barre de filtres ===== */
-  .toolbar{display:grid;grid-template-columns:1fr 1fr 1fr 1fr 1fr auto;gap:12px;align-items:end;background:var(--surface-2);border-top:3px solid var(--brand);padding:14px 16px 16px 16px;margin-bottom:16px}
+  .toolbar{display:grid;grid-template-columns:1.3fr 1fr 0.85fr 1fr 1fr auto;gap:12px;align-items:end;background:var(--surface-2);border-top:3px solid var(--brand);padding:14px 16px 16px 16px;margin-bottom:16px}
   .field label{display:block;font-size:.75rem;font-weight:500;letter-spacing:.05em;text-transform:uppercase;color:var(--text);margin-bottom:4px}
   .field input,.field select{width:100%;height:44px;padding:0 12px;border:1px solid var(--line-strong);border-radius:var(--r);background:#fff;color:var(--ink);appearance:none;-webkit-appearance:none}
   .field select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23545353' stroke-width='2'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:34px}
@@ -158,7 +158,6 @@
       <div class="stat"><b id="total-villes">0</b><span>communes</span></div>
     </div>
   </header>
-
   <form class="toolbar" role="search" onsubmit="return false">
     <div class="field search">
       <label for="search">Rechercher</label>
@@ -168,6 +167,18 @@
     <div class="field">
       <label for="domaine-filter">Filière de formation</label>
       <select id="domaine-filter"><option value="">Toutes</option></select>
+    </div>
+    <div class="field">
+      <label for="stage-filter">Numéro de stage</label>
+      <select id="stage-filter">
+        <option value="">Tous</option>
+        <option value="Stage 1">Stage 1</option>
+        <option value="Stage 2">Stage 2</option>
+        <option value="Stage 3">Stage 3</option>
+        <option value="Stage 4">Stage 4</option>
+        <option value="Stage 5">Stage 5</option>
+        <option value="Stage 6">Stage 6</option>
+      </select>
     </div>
     <div class="field">
       <label for="ville-filter">Commune</label>
@@ -180,6 +191,7 @@
     <button type="button" class="btn-reset" id="reset">Réinitialiser</button>
   </form>
 
+  
   <div class="switch" role="group" aria-label="Affichage">
     <button type="button" id="view-map" aria-pressed="true">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg>Carte
@@ -445,13 +457,25 @@
     $('total-villes').textContent = new Set(list.map(e => e.ville).filter(Boolean)).size;
   }
   function norm(s) { return s.toLocaleLowerCase('fr').normalize('NFD').replace(/[\u0300-\u036f]/g,''); }
-  function filterCompanies() {
-    const d = $('domaine-filter').value, v = $('ville-filter').value, t = $('type-filter').value, q = norm($('search').value.trim());
-       filteredData = entreprisesData.filter(e =>
-      (!d || e.domaine === d) && (!v || e.ville === v) && (!t || e.type_entreprise === t) &&
-      (!q || norm(e.nom).includes(q) || norm(e.ville).includes(q) || norm(e.voie).includes(q)));
+   function filterCompanies() {
+    const d = $('domaine-filter').value;
+    const s = $('stage-filter').value;
+    const v = $('ville-filter').value;
+    const t = $('type-filter').value;
+    const q = norm($('search').value.trim());
+
+    filteredData = entreprisesData.filter(e =>
+      (!d || e.domaine === d) &&
+      (!s || String(e[s] ?? '').trim().toLowerCase() === 'x') &&
+      (!v || e.ville === v) &&
+      (!t || e.type_entreprise === t) &&
+      (!q || norm(e.nom).includes(q) || norm(e.ville).includes(q) || norm(e.voie).includes(q))
+    );
+
     activeId = null;
-    addMarkers(filteredData); displayCompanies(filteredData); updateStats(filteredData);
+    addMarkers(filteredData);
+    displayCompanies(filteredData);
+    updateStats(filteredData);
   }
 
   /* ---------- Bascule mobile ---------- */
@@ -472,11 +496,20 @@
     if (listenersReady) return;
     listenersReady = true;
     $('domaine-filter').addEventListener('change', filterCompanies);
+    $('stage-filter').addEventListener('change', filterCompanies);
     $('ville-filter').addEventListener('change', filterCompanies);
     $('type-filter').addEventListener('change', filterCompanies);
     $('search').addEventListener('input', filterCompanies);
-    $('reset').addEventListener('click', () => { $('ville-filter').value = ''; $('type-filter').value = ''; $('search').value = ''; filterCompanies(); });
+    $('reset').addEventListener('click', () => {
+      $('domaine-filter').value = '';
+      $('stage-filter').value = '';
+      $('ville-filter').value = '';
+      $('type-filter').value = '';
+      $('search').value = '';
+      filterCompanies();
+    });
   }
+
 
   loadData();
 </script>
